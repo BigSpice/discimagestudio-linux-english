@@ -1,111 +1,148 @@
 # discimagestudio-linux
 
-简体中文 | [English](README.en.md)
-
 A Linux GUI for DiscImageStudio: compose a picture, solve it with the
 official CLI, and burn it onto a DVD — with a burn-safety pass that
 makes any picture burnable.
 
-DiscImageStudio 官方 GUI 的 Linux 前端：功能对齐官方 WPF 版的操作面，
-后端全部走官方 CLI，投影与求解数学不在本工程重写。官方 CLI 与
-disc-probe 均随仓自带（见下「自带后端」），clone 下来即完整。
+A Linux frontend for the official DiscImageStudio GUI. The operation
+surface mirrors the official WPF edition, all disc mathematics is
+delegated to the official CLI, and none of the projection or solving
+math is reimplemented here. The official CLI and disc-probe are
+vendored in this repository (see "Bundled backends"), so a clone is
+complete.
 
-## 架构
+## Architecture
 
-- 壳：MyGo（github.com/egoist/mygo）原生绘制，控件层用 Onevra 组件
-  与亮色主题
-- 后端：子进程调用官方 DiscImageStudio CLI（`solve` / `simulate` /
-  `selftest`）；刻录走 `xorriso -as cdrecord -dao`；探盘
-  `dvd+rw-mediainfo`；校准子进程调用 disc-probe
-- 成像：图层合成在 Go 侧实现（golang.org/x/image）；画布预处理复刻
-  定版 PIL 管线（YCbCr 的 Y 通道 autocontrast cutoff=1 +
-  UnsharpMask r6/80%/2），与参考产物视觉等价
+- Shell: native rendering with MyGo (github.com/egoist/mygo),
+  widgets from the Onevra component library with a light theme
+- Backends: the official DiscImageStudio CLI as a subprocess
+  (`solve` / `simulate` / `selftest`); burning via
+  `xorriso -as cdrecord -dao`; media probing via
+  `dvd+rw-mediainfo`; calibration drives disc-probe as a subprocess
+- Imaging: layer compositing in Go (golang.org/x/image); canvas
+  preprocessing replicates the reference PIL pipeline (autocontrast
+  cutoff=1 + UnsharpMask r6/80%/2 on the Y channel of YCbCr),
+  visually equivalent to the reference output
 
-## 自带后端
+## Bundled backends
 
-- `official/`：官方 CLI v1.5.0（linux-x64）原版二进制，含其
-  LICENSE 与 THIRD-PARTY-NOTICES；版本与 sha256 钉在
-  `official/VERSION.json`（与上游发布的 SHA256SUMS 核对一致）。
-  GUI 默认使用仓内副本；设置里改指外部 CLI 时，若其 sha256 与
-  钉版不一致，首页会给出提示（只提示，不拦截）。
-- `probe/`：disc-probe（bczhc 的移植，GPL-3.0），校准页以
-  `python3 -m discprobe` 在此目录运行；同目录附本工程的拟合
-  脚本与预设 JSON。来源与取舍见 NOTICE。
+- `official/`: the unmodified official CLI v1.5.0 (linux-x64)
+  binary, with its LICENSE and THIRD-PARTY-NOTICES. Version and
+  sha256 are pinned in `official/VERSION.json` (verified against
+  upstream's published SHA256SUMS). The GUI uses the bundled copy
+  by default; if Settings point at an external CLI whose sha256
+  differs from the pin, the home page shows a notice —
+  informational only, it never blocks work.
+- `probe/`: disc-probe (bczhc's port, GPL-3.0). The calibration
+  page runs `python3 -m discprobe` in this directory; this
+  project's fitting scripts and preset JSONs live alongside.
+  Provenance and trimming notes are in NOTICE.
 
-## 页面
+## Pages
 
-- 首页：流程状态、几何预设与当前参数总览
-- 设计：多图层合成（位置/高度/旋转，滑杆＋数字输入＋画布拖动与
-  滚轮缩放），固定视图场，所见即所得
-- 校准：驱动 disc-probe 做 timing（转速/CAV 判定）与 geo（几何
-  拟合），拟合结果可导出为求解预设
-- 导出：几何与全部 solve 参数可编辑，生成 ISO 并可读回预览
-  （官方 simulate 渲染）
-- 刻录：探盘状态、速度选择、刻录与弹盘
-- 设置：CLI 路径、工作目录、刻录设备与速度
+- Home: pipeline status, geometry presets, and an overview of the
+  current parameters
+- Design: multi-layer compositing (position / height / rotation
+  via sliders, numeric inputs, canvas dragging and wheel scaling),
+  a fixed view field, WYSIWYG
+- Calibration: drives disc-probe timing (rotation speed / CAV
+  determination) and geo (geometry fitting); fit results can be
+  exported as solver presets
+- Export: geometry and all solve parameters editable, ISO
+  generation with readback preview (the official simulate render)
+- Burn: media status, speed selection, burning and eject
+- Settings: CLI path, work directory, burner device and speed
 
-## 画布预处理（清晰度）
+## Canvas preprocessing (sharpness)
 
-盘面图像最终由坑型疏密呈现，细节要先经过求解器的色调处理与抖动
-量化，细对比在这个过程里最容易被吃掉。合成管线因此有一道固定的
-亮度预处理（`imaging.go` 的 `PreprocessImage`，复刻定版参考管线）：
+A burned picture is rendered by pit-pattern density, and its
+detail first has to survive the solver's tone processing and
+dither quantization — fine contrast is what gets eaten first.
+The compositing pipeline therefore applies a fixed luminance
+preprocessing (`PreprocessImage` in imaging.go, replicating the
+reference pipeline):
 
-- 图像转到 YCbCr，只处理亮度（Y）通道，色度通道原样不动——盘面
-  细节由亮度承载，动色度没有收益
-- Y 通道先做 autocontrast（cutoff=1：两端各掐掉 1% 极值后拉满
-  量程），把中间调的层次拉开
-- 再做 UnsharpMask 锐化（半径 6、强度 80%、阈值 2），预先抬高边缘
-  对比，抵消色调处理与抖动对细线条的平滑
+- The image is converted to YCbCr and only the luminance (Y)
+  channel is processed; the chroma channels pass through
+  untouched — disc detail is carried by luminance, so there is
+  nothing to gain by touching chroma
+- The Y channel gets autocontrast (cutoff=1: the outer 1% at
+  both ends is clipped, then the range is stretched to full
+  scale), opening up mid-tone separation
+- Then an unsharp mask (radius 6, percent 80, threshold 2)
+  pre-emphasizes edge contrast, compensating for the smoothing
+  that tone processing and dithering apply to fine lines
 
-参数为实盘标定的定版值，Go 复刻与参考产物视觉等价。它与下面的
-刻录安全一样是固定工序、没有开关：预处理管清晰度，安全构造管
-可刻性。
+The parameters are calibrated, fixed values, and the Go replica
+is visually equivalent to the reference output. Like the
+burn-safety pass below, this is a fixed pipeline step with no
+knob: preprocessing owns sharpness, the safety construction
+owns burnability.
 
-## 刻录安全（burn safety）
+## Burn safety
 
-大面积平坦暗场是刻录杀手：经求解器色调处理后，它们变成 ECC 块
-尺度的大片单一坑型板块，会让刻录机在盘面中途以介质写错误停机；
-平坦亮场（稀疏坑型）则天然安全。本工程在导出管线里内置一道固定
-的单遍构造（`burnsafe.go`），让任何图片都可刻：
+Large flat dark areas are burn killers: after the solver's tone
+processing they become ECC-block-scale plates of a single pit
+pattern, which can make a burner die mid-disc with a media write
+error — while flat bright areas (sparse pit patterns) are
+naturally safe. The export pipeline therefore has a fixed,
+single-pass construction (`burnsafe.go`) that makes any picture
+burnable:
 
-- 画布未被图片覆盖的区域默认为白（稀疏坑型），不再是黑
-- 导出合成的最后一步逐格扫描画布：局部平均亮度过低、且几乎没有
-  阈上白像素的格子（平坦暗场在类别层面的确切形态），在同一遍里
-  按精确配额把像素以分散点序翻白，把格均值抬到安全地板——标定
-  实验表明求解器实现的暗类占比只由局部平均亮度决定，地板值对
-  应该占比约 0.75，低于 0.80 的危险线
-- 一遍完成：没有事后检查、没有重解、没有需要用户操心的开关，
-  亮度等参数回归纯观感用途；带真实细节（有阈上高光）的区域一
-  像素不碰
+- Canvas areas not covered by the picture default to white
+  (sparse pits), not black
+- As the last compositing step, the canvas is scanned cell by
+  cell in the same pass: a cell whose local mean is too low and
+  which holds almost no above-threshold white pixels (the exact
+  class-level shape of a flat dark field) has pixels flipped to
+  white in a dispersed order under an exact quota, lifting the
+  cell mean to a safety floor — calibration experiments show the
+  solver's realized dark-class share is determined by local mean
+  luminance alone, and the floor corresponds to a share of about
+  0.75, below the 0.80 danger line
+- One pass: no post-check, no re-solving, no knob for the user to
+  worry about; brightness and friends are purely cosmetic again,
+  and areas with real detail (above-threshold highlights) are not
+  touched, pixel for pixel
 
-实测驱动器与介质的笔记见 [附录](APPENDIX.md)：Apple USB SuperDrive A1379（GX40N 机芯）＋ CMC MAG. AM3 的唤醒与供电、标定值，以及这台驱动器对数据形态的兼容性边界。
+Field notes on the measured drive and media are in the
+[Appendix](APPENDIX.md): wake-up and power for the Apple USB
+SuperDrive A1379 (GX40N mechanism) with CMC MAG. AM3 media, its
+calibration values, and this drive's data-shape compatibility
+boundary. (The appendix is in Chinese.)
 
-## 构建与运行
+## Build and run
 
-依赖：Go ≥ 1.24、xorriso、dvd+rw-tools（探盘）、eject（弹盘）。
-后端已随仓自带，无需另备。
+Requirements: Go ≥ 1.24, xorriso, dvd+rw-tools (media probing),
+eject (ejecting). The backends are bundled; there is nothing else
+to fetch.
 
 ```sh
-./run.sh          # 构建并启动
-go test ./...     # 测试（与参考产物的对照测试需 DIS_FIXTURE_DIR）
+./run.sh          # build and launch
+go test ./...     # tests (parity tests against reference outputs need DIS_FIXTURE_DIR)
 ```
 
-设置存于 `~/.config/dis-gui/settings.json`；产物（canvas.png /
-disc.iso / simulate.png）落在设置里指定的工作目录。设置里的
-CLI/probe 路径留空（用默认）时优先解析到仓内副本。
+Settings live in `~/.config/dis-gui/settings.json`; outputs
+(canvas.png / disc.iso / simulate.png) land in the work directory
+from Settings. When the CLI/probe paths are left at their
+defaults, they resolve to the bundled copies first.
 
-环境钩子：`DISGUI_OPEN=<图片路径>` 启动即载入该图为图层并落在
-设计页。
+Hook: `DISGUI_OPEN=<image path>` loads that image as a layer at
+startup and lands on the Design page.
 
-## 已知限制
+## Known limitations
 
-- 仅覆盖 DVD 线；官方 GUI 的 CD / Blu-ray 档位未复刻
-- 自带 CLI 为 linux-x64 版；其他平台请在设置里改指本平台的
-  官方 CLI（版本不一致会有提示）
-- 校准页的 timing/geo 需要驱动器里有一张已刻录的盘
-- 本工程是前端：几何、求解与读回渲染都由官方 CLI 负责，其版本
-  行为变化会直接影响产物
+- DVD only; the official GUI's CD / Blu-ray tiers are not
+  replicated
+- The bundled CLI is the linux-x64 build; on other platforms,
+  point Settings at your platform's official CLI (a version
+  mismatch will be flagged)
+- Calibration timing/geo needs an already-burned disc in the drive
+- This project is a frontend: geometry, solving and readback
+  rendering are the official CLI's job, and its version behaviour
+  directly shapes the output
 
-## 许可
+## License
 
-GPL-3.0，见 LICENSE。与上游项目的关系见 NOTICE。
+GPL-3.0, see LICENSE. The relationship to the upstream project is
+described in NOTICE.
