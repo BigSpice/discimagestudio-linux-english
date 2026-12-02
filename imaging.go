@@ -31,7 +31,7 @@ func LoadLayer(path string) (*Layer, error) {
 	defer f.Close()
 	img, _, err := image.Decode(f)
 	if err != nil {
-		return nil, fmt.Errorf("解码图片失败: %w", err)
+		return nil, fmt.Errorf("failed to decode image: %w", err)
 	}
 	b := img.Bounds()
 	w, h := b.Dx(), b.Dy()
@@ -272,11 +272,11 @@ func clip255(v int) uint8 {
 	return uint8(v)
 }
 
-// PreprocessImage runs the proven PIL pipeline exactly as the定版 disc was
-// made: split to YCbCr (Pillow's fixed-point JPEG conversion), autocontrast
-// (cutoff 1%) and UnsharpMask (radius 6, 80%, threshold 2) on the Y channel
-// only, keep chroma untouched, convert back to RGB. Verified byte-close
-// against the stored PIL output in the parity test.
+// PreprocessImage runs the proven PIL pipeline exactly as the definitive
+// disc was made: split to YCbCr (Pillow's fixed-point JPEG conversion),
+// autocontrast (cutoff 1%) and UnsharpMask (radius 6, 80%, threshold 2)
+// on the Y channel only, keep chroma untouched, convert back to RGB.
+// Verified byte-close against the stored PIL output in the parity test.
 func PreprocessImage(src image.Image) *image.RGBA {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()

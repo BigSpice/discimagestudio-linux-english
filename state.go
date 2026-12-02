@@ -40,13 +40,13 @@ type GeoPreset struct {
 
 var geoPresets = []GeoPreset{
 	{
-		Name: "GX40N · AM3 实测（定版）", TotalSectors: 2298336,
+		Name: "GX40N · AM3 measured (definitive)", TotalSectors: 2298336,
 		InnerMM: 24.173269389549194, OuterMM: 57.912477520380705,
 		PitchLinear: -9.075977475240458e-05, PitchQuad: 1.73650837387536e-04,
 		PitchCubic: -9.966988425471086e-05, ChannelBitNm: 133.3,
 	},
 	{
-		Name: "官方导出预设", TotalSectors: 2298336,
+		Name: "Official export preset", TotalSectors: 2298336,
 		InnerMM: 24.17331445, OuterMM: 57.91247752,
 		PitchLinear: 0, PitchQuad: 0, PitchCubic: 0, ChannelBitNm: 133.3,
 	},
@@ -72,7 +72,7 @@ type Layer struct {
 type Project struct {
 	Layers  []*Layer
 	Sel     int
-	Preproc bool // 定版预处理: luminance autocontrast + unsharp
+	Preproc bool // Definitive preprocessing: luminance autocontrast + unsharp
 
 	Dither     float64
 	Brightness float64
@@ -184,7 +184,7 @@ func cliPinWarning(bundled, cliPath string) string {
 		return ""
 	}
 	if sum != pin.BinarySha256 {
-		return fmt.Sprintf("外部 CLI 与仓内钉版 %s 不一致（sha256 不同）", pin.Version)
+		return fmt.Sprintf("External CLI does not match bundled pin %s (sha256 differs)", pin.Version)
 	}
 	return ""
 }

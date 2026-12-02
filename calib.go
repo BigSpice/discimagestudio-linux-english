@@ -67,7 +67,7 @@ func parseTimingSummary(b []byte) (*TimingResult, error) {
 		r.Zones = append(r.Zones, TimingZone{z.Fraction, z.RadiusMM, z.RPM, z.JitterDeg, z.Coherence})
 	}
 	if len(r.Zones) == 0 {
-		return nil, fmt.Errorf("timing summary 里没有 zones")
+		return nil, fmt.Errorf("timing summary has no zones")
 	}
 	return r, nil
 }
@@ -108,7 +108,7 @@ func parseGeoSummary(b []byte) (*GeoResult, error) {
 		r.SpanMM = [2]float64{j.Fit.SpanMM[0], j.Fit.SpanMM[1]}
 	}
 	if r.R0MM == 0 {
-		return nil, fmt.Errorf("geo summary 里没有拟合结果（测量可能中途停下了）")
+		return nil, fmt.Errorf("geo summary has no fit result (measurement may have stopped midway)")
 	}
 	return r, nil
 }
@@ -133,7 +133,7 @@ func parsePresetFile(b []byte) (GeoPreset, error) {
 	}
 	p := j.Preset
 	if p.TotalSectors == 0 || p.InnerMM == 0 {
-		return GeoPreset{}, fmt.Errorf("预设文件不完整")
+		return GeoPreset{}, fmt.Errorf("preset file incomplete")
 	}
 	return GeoPreset{
 		Name: p.Name, TotalSectors: p.TotalSectors,
@@ -151,14 +151,14 @@ func geoVerdict(g *GeoResult) string {
 	var s string
 	switch {
 	case g.SigmaDeg <= 0.25:
-		s = "测量精度达标，可用"
+		s = "Measurement precision meets standard, usable"
 	case g.SigmaDeg <= 0.6:
-		s = "能用，但噪声偏大"
+		s = "Usable, but noisy"
 	default:
-		s = "噪声太大，建议换速度或换盘重测"
+		s = "Too noisy, suggest changing speed or disc and re-measuring"
 	}
 	if g.Chi2 > 2 {
-		s += " · χ²/dof 偏高（系统偏差由导出三次拟合吸收）"
+		s += " · χ²/dof high (systematic deviation absorbed by cubic export fit)"
 	}
 	return s
 }
@@ -261,16 +261,16 @@ func (a *App) runTiming() {
 	if err == nil {
 		dir := newestResultDir(a.set.ProbeDir, "timing-", before)
 		if dir == "" {
-			err = fmt.Errorf("timing 跑完了但没找到新结果目录")
+			err = fmt.Errorf("timing finished but no new result directory found")
 		} else if r, perr := loadTimingFrom(dir); perr != nil {
 			err = perr
 		} else {
 			a.calibTiming = r
-			a.logf("timing 完成: %s，旋转模式 %s", filepath.Base(dir), r.Mode)
+			a.logf("timing done: %s, rotation mode %s", filepath.Base(dir), r.Mode)
 		}
 	}
 	if err != nil {
-		a.logf("timing 失败: %v", err)
+		a.logf("timing failed: %v", err)
 	}
 	a.endJob(err)
 }
@@ -286,16 +286,16 @@ func (a *App) runGeo() {
 	if err == nil {
 		dir := newestResultDir(a.set.ProbeDir, "geo-", before)
 		if dir == "" {
-			err = fmt.Errorf("geo 跑完了但没找到新结果目录")
+			err = fmt.Errorf("geo finished but no new result directory found")
 		} else if r, perr := loadGeoFrom(dir); perr != nil {
 			err = perr
 		} else {
 			a.calibGeo = r
-			a.logf("geo 完成: r0 %.5f mm，轨距 %.6f µm，%s", r.R0MM, r.PitchUm, geoVerdict(r))
+			a.logf("geo done: r0 %.5f mm, pitch %.6f µm, %s", r.R0MM, r.PitchUm, geoVerdict(r))
 		}
 	}
 	if err != nil {
-		a.logf("geo 失败: %v", err)
+		a.logf("geo failed: %v", err)
 	}
 	a.endJob(err)
 }
@@ -325,12 +325,12 @@ func (a *App) runDisexport() {
 			}
 			a.set.CustomPresets = append(a.set.CustomPresets, g)
 			a.set.save()
-			a.logf("预设已存入: %s（总扇区 %d，内径 %.4f，外径 %.4f）",
+			a.logf("preset saved: %s (total sectors %d, inner radius %.4f, outer radius %.4f)",
 				g.Name, g.TotalSectors, g.InnerMM, g.OuterMM)
 		}
 	}
 	if err != nil {
-		a.logf("导出预设失败: %v", err)
+		a.logf("export preset failed: %v", err)
 	}
 	a.endJob(err)
 }
@@ -342,71 +342,71 @@ func (a *App) pageCalib(c *ui.Context) {
 	busy := job != ""
 	a.smoothScroll(c, 2).FillHeight().Children(func() {
 		centerWrap(c, 860, 12, func() {
-			sectionCard(c, "校准后端 · disc-probe", func() {
-				ov.Text(c, fmt.Sprintf("目录 %s · 设备 %s", a.set.ProbeDir, a.set.Device)).
+			sectionCard(c, "Calibration backend · disc-probe", func() {
+				ov.Text(c, fmt.Sprintf("Dir %s · Device %s", a.set.ProbeDir, a.set.Device)).
 					FontSize(13).TextColor(colText)
-				ov.Text(c, "timing/geo 读的是盘上已刻数据的相位：驱动器里要有一张已刻过的盘。geo 约需几分钟。").
+				ov.Text(c, "timing/geo read the phase of data already burned on the disc: the drive must have a burned disc. geo takes a few minutes.").
 					FontSize(12).TextColor(colMuted)
-				if ov.Button(c, "载入最近一次结果", ov.ButtonSecondary).Clicked() {
+				if ov.Button(c, "Load latest result", ov.ButtonSecondary).Clicked() {
 					go a.loadLatestCalib()
 				}
 			})
-			sectionCard(c, "转速测量 · timing", func() {
+			sectionCard(c, "Speed measurement · timing", func() {
 				ui.Row(c).Gap(8).Children(func() {
-					b := ov.Button(c, "运行转速测量", ov.ButtonPrimary)
+					b := ov.Button(c, "Run speed measurement", ov.ButtonPrimary)
 					if busy {
 						b.Disabled(true)
 					}
 					if b.Clicked() {
 						go a.runTiming()
 					}
-					ov.Text(c, "测三个半径区的转速与抖动，判 CAV/CLV").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "Measure RPM and jitter in three radius zones, determine CAV/CLV").FontSize(12).TextColor(colMuted)
 				})
 				a.progressRow(c, "timing")
 				if t := a.calibTiming; t != nil {
-					ov.Text(c, fmt.Sprintf("驱动器 %s · 盘 %s · 旋转模式 %s", t.Drive, t.Disc, t.Mode)).
+					ov.Text(c, fmt.Sprintf("Drive %s · Disc %s · Rotation mode %s", t.Drive, t.Disc, t.Mode)).
 						FontSize(13).TextColor(colText)
 					for _, z := range t.Zones {
-						ov.Text(c, fmt.Sprintf("r %.1f mm · %.1f rpm · 抖动 %.2f° · coherence %.3f",
+						ov.Text(c, fmt.Sprintf("r %.1f mm · %.1f rpm · jitter %.2f° · coherence %.3f",
 							z.RadiusMM, z.RPM, z.JitterDeg, z.Coherence)).
 							FontSize(12).TextColor(colMuted)
 					}
 				} else {
-					ov.Text(c, "还没有转速结果。").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "No speed result yet.").FontSize(12).TextColor(colMuted)
 				}
 			})
-			sectionCard(c, "几何拟合 · geo", func() {
+			sectionCard(c, "Geometry fit · geo", func() {
 				ui.Row(c).Gap(8).Children(func() {
-					ov.Text(c, "速度").Width(40).FontSize(13).TextColor(colMuted)
-					ovSelect(c, &a.calibSpeed, "geo 速度", []string{"2.4x", "4x", "8x"}, 110)
-					b := ov.Button(c, "运行几何拟合", ov.ButtonPrimary)
+					ov.Text(c, "Speed").Width(40).FontSize(13).TextColor(colMuted)
+					ovSelect(c, &a.calibSpeed, "geo speed", []string{"2.4x", "4x", "8x"}, 110)
+					b := ov.Button(c, "Run geometry fit", ov.ButtonPrimary)
 					if busy {
 						b.Disabled(true)
 					}
 					if b.Clicked() {
 						go a.runGeo()
 					}
-					ov.Text(c, "阶梯读相位拟合螺旋几何（16 扇区/读）").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "Step-read phase fitting spiral geometry (16 sectors/read)").FontSize(12).TextColor(colMuted)
 				})
 				a.progressRow(c, "geo")
 				if g := a.calibGeo; g != nil {
-					ov.Text(c, fmt.Sprintf("r0 %.5f mm · 轨距 %.6f µm · bit %.1f nm · 测量跨度 %.1f–%.1f mm",
+					ov.Text(c, fmt.Sprintf("r0 %.5f mm · pitch %.6f µm · bit %.1f nm · measured span %.1f–%.1f mm",
 						g.R0MM, g.PitchUm, g.BitNm, g.SpanMM[0], g.SpanMM[1])).
 						FontSize(13).TextColor(colText)
-					ov.Text(c, fmt.Sprintf("残差 RMS %.3f° · χ²/dof %.2f · 角不确定度 %.3f°",
+					ov.Text(c, fmt.Sprintf("residual RMS %.3f° · χ²/dof %.2f · angle uncertainty %.3f°",
 						g.RMSDeg, g.Chi2, g.SigmaDeg)).FontSize(12).TextColor(colMuted)
 					ov.Text(c, geoVerdict(g)).FontSize(12).TextColor(colOK)
 				} else {
-					ov.Text(c, "还没有几何结果。").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "No geometry result yet.").FontSize(12).TextColor(colMuted)
 				}
 			})
-			sectionCard(c, "导出为求解预设 · disexport", func() {
-				fieldNum(c, "总扇区", &a.calibSectorsF, 16, 4600000, 16)
-				ov.Text(c, "总扇区填这张盘的容量（空白盘 info 的数），与导出页求解时一致。").
+			sectionCard(c, "Export as solver preset · disexport", func() {
+				fieldNum(c, "Total sectors", &a.calibSectorsF, 16, 4600000, 16)
+				ov.Text(c, "Total sectors: fill the disc capacity (the blank disc info number), consistent with the export page solver.").
 					FontSize(11).TextColor(colMuted)
-				fieldText(c, "预设名", &a.calibPresetName)
+				fieldText(c, "Preset name", &a.calibPresetName)
 				ui.Row(c).Gap(8).Children(func() {
-					b := ov.Button(c, "导出并存为预设", ov.ButtonPrimary)
+					b := ov.Button(c, "Export and save as preset", ov.ButtonPrimary)
 					if busy || a.calibGeo == nil {
 						b.Disabled(true)
 					}
@@ -414,9 +414,9 @@ func (a *App) pageCalib(c *ui.Context) {
 						go a.runDisexport()
 					}
 					if a.calibGeo == nil {
-						ov.Text(c, "先跑一次几何拟合（或载入最近结果）").FontSize(12).TextColor(colMuted)
+						ov.Text(c, "Run a geometry fit first (or load the latest result)").FontSize(12).TextColor(colMuted)
 					} else {
-						ov.Text(c, "存入后在导出页的预设列表里选用").FontSize(12).TextColor(colMuted)
+						ov.Text(c, "After saving, select it in the export page's preset list").FontSize(12).TextColor(colMuted)
 					}
 				})
 				a.progressRow(c, "disexport")

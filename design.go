@@ -341,19 +341,19 @@ func (a *App) discCanvas(c *ui.Context) {
 			if ov.Button(c, "＋", ov.ButtonGhost).Clicked() {
 				a.zoomBy(0.8)
 			}
-			if ov.Button(c, "适屏", ov.ButtonGhost).Clicked() {
+			if ov.Button(c, "Fit screen", ov.ButtonGhost).Clicked() {
 				a.zoomFit()
 			}
 		})
-		ov.Text(c, "拖动图层移动 · 拖四角或滚轮只缩放图片 · Ctrl+滚轮或上方按钮缩放整个视图 · 导出时应用预处理与全分辨率合成").FontSize(11).TextColor(colMuted)
+		ov.Text(c, "Drag layer to move · drag corners or scroll to scale image only · Ctrl+scroll or buttons above to zoom entire view · export applies preprocessing and full-resolution compositing").FontSize(11).TextColor(colMuted)
 	})
 }
 
 func (a *App) designPanel(c *ui.Context) {
 	a.smoothScroll(c, 1).Width(330).FillHeight().Children(func() {
 		ui.Column(c).Gap(12).Padding(2).Children(func() {
-			sectionCard(c, "图层", func() {
-				if ov.Button(c, "＋ 添加图片", ov.ButtonSecondary).Clicked() {
+			sectionCard(c, "Layers", func() {
+				if ov.Button(c, "＋ Add image", ov.ButtonSecondary).Clicked() {
 					go a.dialogAddLayer()
 				}
 				for i, l := range a.proj.Layers {
@@ -368,10 +368,10 @@ func (a *App) designPanel(c *ui.Context) {
 					}
 				}
 				if len(a.proj.Layers) == 0 {
-					ov.Text(c, "还没有图层。添加一张图片开始构图。").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "No layers yet. Add an image to start composing.").FontSize(12).TextColor(colMuted)
 				}
 				if a.selectedLayer() != nil {
-					if ov.Button(c, "删除选中图层", ov.ButtonSecondary).Clicked() {
+					if ov.Button(c, "Delete selected layer", ov.ButtonSecondary).Clicked() {
 						a.proj.Layers = append(a.proj.Layers[:a.proj.Sel], a.proj.Layers[a.proj.Sel+1:]...)
 						if a.proj.Sel >= len(a.proj.Layers) {
 							a.proj.Sel = len(a.proj.Layers) - 1
@@ -381,30 +381,30 @@ func (a *App) designPanel(c *ui.Context) {
 				}
 			})
 			if l := a.selectedLayer(); l != nil {
-				sectionCard(c, "图层属性（毫米）", func() {
+				sectionCard(c, "Layer properties (mm)", func() {
 					fieldNum(c, "X", &l.X, -80, 80, 0.1)
 					fieldNum(c, "Y", &l.Y, -80, 80, 0.1)
-					fieldSlider(c, "高度", &l.HeightMM, 8, 240, 0.1)
-					fieldSlider(c, "旋转°", &l.Rotation, -180, 180, 0.5)
+					fieldSlider(c, "Height", &l.HeightMM, 8, 240, 0.1)
+					fieldSlider(c, "Rotation°", &l.Rotation, -180, 180, 0.5)
 					ui.Row(c).Gap(8).Children(func() {
-						if ov.Button(c, "居中", ov.ButtonGhost).Clicked() {
+						if ov.Button(c, "Center", ov.ButtonGhost).Clicked() {
 							l.X, l.Y = 0, 0
 						}
-						if ov.Button(c, "适合宽度", ov.ButtonGhost).Clicked() {
+						if ov.Button(c, "Fit width", ov.ButtonGhost).Clicked() {
 							l.HeightMM = DiscMM * float64(l.imgH) / float64(l.imgW)
 						}
-						if ov.Button(c, "铺满高度", ov.ButtonGhost).Clicked() {
+						if ov.Button(c, "Fill height", ov.ButtonGhost).Clicked() {
 							l.HeightMM = DiscMM
 						}
 					})
 				})
 			}
-			sectionCard(c, "画布", func() {
-				ov.Switch(c, &a.proj.Preproc, "定版预处理（对比度＋锐化）")
-				ov.Text(c, "在亮度通道做 autocontrast(cutoff 1%) 与 unsharp(r6/80%)，与定版流程一致；关闭时原图直出。").
+			sectionCard(c, "Canvas", func() {
+				ov.Switch(c, &a.proj.Preproc, "Definitive preprocessing (contrast + sharpen)")
+				ov.Text(c, "Apply autocontrast(cutoff 1%) and unsharp(r6/80%) on luminance channel, same as definitive flow; when off, original image is used directly.").
 					FontSize(12).TextColor(colMuted)
 			})
-			if ov.Button(c, "下一步：导出生成 ISO →", ov.ButtonPrimary).Clicked() {
+			if ov.Button(c, "Next: Export to generate ISO →", ov.ButtonPrimary).Clicked() {
 				a.page = 3
 			}
 		})
@@ -413,21 +413,21 @@ func (a *App) designPanel(c *ui.Context) {
 
 func (a *App) dialogAddLayer() {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Title:   "选择图片",
-		Filters: []mygo.FileFilter{{Name: "图片", Extensions: []string{"png", "jpg", "jpeg", "webp", "bmp"}}},
+		Title:   "Select image",
+		Filters: []mygo.FileFilter{{Name: "Images", Extensions: []string{"png", "jpg", "jpeg", "webp", "bmp"}}},
 	})
 	if err != nil || len(paths) == 0 {
 		return
 	}
 	l, err := LoadLayer(paths[0])
 	if err != nil {
-		a.logf("添加图层失败: %v", err)
+		a.logf("Failed to add layer: %v", err)
 		return
 	}
 	a.proj.Layers = append(a.proj.Layers, l)
 	a.proj.Sel = len(a.proj.Layers) - 1
 	a.flatDirty = true
-	a.logf("已添加图层 %s (%dx%d)", l.Name, l.imgW, l.imgH)
+	a.logf("Added layer %s (%dx%d)", l.Name, l.imgW, l.imgH)
 	a.poke()
 }
 
@@ -446,6 +446,6 @@ func fieldSlider(c *ui.Context, label string, v *float64, lo, hi, step float64) 
 	ui.Row(c).Gap(8).Children(func() {
 		ov.Text(c, label).Width(52).FontSize(13).TextColor(colMuted)
 		ov.Slider(c, v, lo, hi, ov.SliderOptions{Step: step}).Label(label).Grow(1)
-		ov.NumberInput(c, v, lo, hi, step).Width(104).Label(label + " 数值")
+		ov.NumberInput(c, v, lo, hi, step).Width(104).Label(label + " value")
 	})
 }

@@ -28,7 +28,7 @@ var (
 	colOK       = ovTh.Success
 )
 
-var pageNames = []string{"首页", "设计", "校准", "导出", "刻录", "设置"}
+var pageNames = []string{"Home", "Design", "Calibration", "Export", "Burn", "Settings"}
 
 func main() {
 	a := newApp()
@@ -76,7 +76,7 @@ func (a *App) view(c *ui.Context) {
 		a.nav(c)
 		ui.Column(c).Grow(1).FillHeight().Padding(20).Gap(16).Children(func() {
 			if jobErr != "" {
-				ov.Text(c, "上次任务出错: "+jobErr).TextColor(colDanger).FontSize(13)
+				ov.Text(c, "Last job error: "+jobErr).TextColor(colDanger).FontSize(13)
 			}
 			switch a.page {
 			case 0:
@@ -101,7 +101,7 @@ func (a *App) nav(c *ui.Context) {
 	ui.Column(c).Width(208).FillHeight().Background(colPanel).
 		Padding(16, 14).Gap(6).Children(func() {
 		ov.Text(c, "Disc Image Studio").FontSize(17).Bold().TextColor(colText)
-		ov.Text(c, "Linux 图形前端 · MyGo").FontSize(11).TextColor(colMuted)
+		ov.Text(c, "Linux GUI frontend · MyGo").FontSize(11).TextColor(colMuted)
 		ui.Box(c).Height(10)
 		for i, name := range pageNames {
 			variant := ov.ButtonGhost
@@ -124,7 +124,7 @@ func (a *App) nav(c *ui.Context) {
 				ov.Text(c, label).FontSize(12).TextColor(colMuted)
 			})
 		} else {
-			ov.Text(c, "后端: 官方 CLI").FontSize(11).TextColor(colMuted)
+			ov.Text(c, "Backend: official CLI").FontSize(11).TextColor(colMuted)
 		}
 	})
 }
@@ -132,19 +132,19 @@ func (a *App) nav(c *ui.Context) {
 func jobLabel(job string) string {
 	switch job {
 	case "solve":
-		return "正在生成 ISO"
+		return "Generating ISO"
 	case "simulate":
-		return "正在读回模拟"
+		return "Readback simulation"
 	case "burn":
-		return "正在刻录"
+		return "Burning"
 	case "selftest":
-		return "正在自检"
+		return "Self-testing"
 	case "timing":
-		return "正在测转速"
+		return "Measuring speed"
 	case "geo":
-		return "正在拟合几何"
+		return "Fitting geometry"
 	case "disexport":
-		return "正在导出预设"
+		return "Exporting preset"
 	}
 	return job
 }
@@ -175,9 +175,9 @@ func sectionCard(c *ui.Context, title string, children func()) {
 // logCard shows the last n log lines in a mono-ish muted block.
 func (a *App) logCard(c *ui.Context, n int) {
 	lines := a.logTail(n)
-	sectionCard(c, "日志", func() {
+	sectionCard(c, "Log", func() {
 		if len(lines) == 0 {
-			ov.Text(c, "（暂无）").FontSize(12).TextColor(colMuted)
+			ov.Text(c, "(none)").FontSize(12).TextColor(colMuted)
 			return
 		}
 		for _, l := range lines {

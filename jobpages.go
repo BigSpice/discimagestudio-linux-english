@@ -15,15 +15,15 @@ func (a *App) pageExport(c *ui.Context) {
 	job, _, _, _ := a.jobState()
 	a.smoothScroll(c, 3).FillHeight().Children(func() {
 		centerWrap(c, 960, 12, func() {
-			sectionCard(c, "几何", func() {
+			sectionCard(c, "Geometry", func() {
 				ui.Row(c).Gap(8).Children(func() {
-					ov.Text(c, "预设").Width(72).FontSize(13).TextColor(colMuted)
+					ov.Text(c, "Preset").Width(72).FontSize(13).TextColor(colMuted)
 					presets := a.allPresets()
 					names := make([]string, len(presets))
 					for i, g := range presets {
 						names[i] = g.Name
 					}
-					if ovSelect(c, &a.geoName, "几何预设", names, 0) {
+					if ovSelect(c, &a.geoName, "Geometry preset", names, 0) {
 						for _, g := range presets {
 							if g.Name == a.geoName {
 								a.geo = g
@@ -34,33 +34,33 @@ func (a *App) pageExport(c *ui.Context) {
 				})
 				ui.Row(c).AlignItems(ui.Start).Gap(16).Children(func() {
 					ui.Column(c).Grow(1).Gap(10).Children(func() {
-						fieldNum(c, "总扇区", &a.geoTotalF, 16, 4600000, 16)
-						fieldNum(c, "内径 mm", &a.geo.InnerMM, 20, 40, 0.001)
-						fieldNum(c, "外径 mm", &a.geo.OuterMM, 40, 59, 0.001)
-						fieldNum(c, "pitch 一次", &a.geo.PitchLinear, -0.01, 0.01, 0.000001)
+						fieldNum(c, "Total sectors", &a.geoTotalF, 16, 4600000, 16)
+						fieldNum(c, "Inner radius mm", &a.geo.InnerMM, 20, 40, 0.001)
+						fieldNum(c, "Outer radius mm", &a.geo.OuterMM, 40, 59, 0.001)
+						fieldNum(c, "pitch linear", &a.geo.PitchLinear, -0.01, 0.01, 0.000001)
 					})
 					ui.Column(c).Grow(1).Gap(10).Children(func() {
-						fieldNum(c, "pitch 二次", &a.geo.PitchQuad, -0.01, 0.01, 0.000001)
-						fieldNum(c, "pitch 三次", &a.geo.PitchCubic, -0.01, 0.01, 0.000001)
-						fieldNum(c, "填充扇区", &a.fillF, 0, 4600000, 16)
+						fieldNum(c, "pitch quadratic", &a.geo.PitchQuad, -0.01, 0.01, 0.000001)
+						fieldNum(c, "pitch cubic", &a.geo.PitchCubic, -0.01, 0.01, 0.000001)
+						fieldNum(c, "Fill sectors", &a.fillF, 0, 4600000, 16)
 					})
 				})
-				ov.Text(c, "填充扇区 0 = 与总扇区相同（整盘）。").FontSize(11).TextColor(colMuted)
+				ov.Text(c, "Fill sectors 0 = same as total sectors (whole disc).").FontSize(11).TextColor(colMuted)
 			})
-			sectionCard(c, "色调与模式", func() {
-				fieldSlider(c, "抖动", &a.proj.Dither, 0, 1, 0.01)
-				fieldSlider(c, "亮度", &a.proj.Brightness, -64, 64, 1)
-				fieldNum(c, "约束步长", &a.proj.ConstraintStep, 1, 512, 1)
+			sectionCard(c, "Tone and mode", func() {
+				fieldSlider(c, "Dither", &a.proj.Dither, 0, 1, 0.01)
+				fieldSlider(c, "Brightness", &a.proj.Brightness, -64, 64, 1)
+				fieldNum(c, "Constraint step", &a.proj.ConstraintStep, 1, 512, 1)
 				ui.Row(c).Gap(16).Children(func() {
-					ov.Checkbox(c, &a.proj.FastOutput, "快速输出")
-					ov.Checkbox(c, &a.proj.ReadCompat, "读兼容")
-					ov.Checkbox(c, &a.proj.SRGBLinear, "sRGB 线性化")
+					ov.Checkbox(c, &a.proj.FastOutput, "Fast output")
+					ov.Checkbox(c, &a.proj.ReadCompat, "Read compatible")
+					ov.Checkbox(c, &a.proj.SRGBLinear, "sRGB linearization")
 				})
 			})
-			sectionCard(c, "输出", func() {
-				fieldText(c, "ISO 文件", &a.proj.ISOPath)
+			sectionCard(c, "Output", func() {
+				fieldText(c, "ISO file", &a.proj.ISOPath)
 				ui.Row(c).Gap(8).Children(func() {
-					b := ov.Button(c, "生成 ISO", ov.ButtonPrimary)
+					b := ov.Button(c, "Generate ISO", ov.ButtonPrimary)
 					if job != "" || len(a.proj.Layers) == 0 {
 						b.Disabled(true)
 					}
@@ -68,22 +68,22 @@ func (a *App) pageExport(c *ui.Context) {
 						go a.exportPipeline()
 					}
 					if len(a.proj.Layers) == 0 {
-						ov.Text(c, "先在设计页添加图层").FontSize(12).TextColor(colMuted)
+						ov.Text(c, "Add layers on the design page first").FontSize(12).TextColor(colMuted)
 					}
 				})
 				a.progressRow(c, "solve")
 			})
-			sectionCard(c, "读回预览", func() {
+			sectionCard(c, "Readback preview", func() {
 				_, isoErr := os.Stat(a.proj.ISOPath)
 				ui.Row(c).Gap(10).Children(func() {
-					b := ov.Button(c, "生成读回预览", ov.ButtonPrimary)
+					b := ov.Button(c, "Generate readback preview", ov.ButtonPrimary)
 					if job != "" || isoErr != nil {
 						b.Disabled(true)
 					}
 					if b.Clicked() {
 						go a.runSimulate()
 					}
-					ov.Text(c, "对当前 ISO 跑官方 simulate，渲染盘面读回效果").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "Run official simulate on current ISO, render disc readback effect").FontSize(12).TextColor(colMuted)
 				})
 				a.progressRow(c, "simulate")
 				if a.simBmp != nil {
@@ -99,15 +99,15 @@ func (a *App) pageExport(c *ui.Context) {
 						ov.Text(c, a.simNote).FontSize(12).TextColor(colMuted)
 					}
 				} else if isoErr != nil {
-					ov.Text(c, "先在上面生成 ISO，再生成读回预览。").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "Generate ISO above first, then generate readback preview.").FontSize(12).TextColor(colMuted)
 				} else {
-					ov.Text(c, "还没有预览。生成 ISO 后点「生成读回预览」看盘面效果。").FontSize(12).TextColor(colMuted)
+					ov.Text(c, "No preview yet. After generating ISO, click 'Generate readback preview' to see disc effect.").FontSize(12).TextColor(colMuted)
 				}
 			})
 			a.logCard(c, 12)
 			ui.Row(c).Children(func() {
 				ui.Box(c).Grow(1)
-				b := ov.Button(c, "下一步：去刻录 →", ov.ButtonPrimary)
+				b := ov.Button(c, "Next: Go to burning →", ov.ButtonPrimary)
 				if _, err := os.Stat(a.proj.ISOPath); err != nil {
 					b.Disabled(true)
 				}
@@ -123,18 +123,18 @@ func (a *App) pageExport(c *ui.Context) {
 // solver on it.
 func (a *App) exportPipeline() {
 	if err := ensureWorkDir(a.set.WorkDir); err != nil {
-		a.logf("建工作目录失败: %v", err)
+		a.logf("Failed to create work directory: %v", err)
 		return
 	}
 	if dir := filepath.Dir(a.proj.ISOPath); dir != "" {
 		_ = ensureWorkDir(dir)
 	}
 	a.syncMirrors()
-	a.logf("合成画布 %dx%d（预处理 %v）…", CanvasPx, CanvasPx, a.proj.Preproc)
+	a.logf("Compositing canvas %dx%d (preprocessing %v)…", CanvasPx, CanvasPx, a.proj.Preproc)
 	canvas := ComposeCanvas(&a.proj)
 	canvasPath := filepath.Join(a.set.WorkDir, "canvas.png")
 	if err := SavePNG(canvasPath, canvas); err != nil {
-		a.logf("保存画布失败: %v", err)
+		a.logf("Failed to save canvas: %v", err)
 		return
 	}
 	a.runSolve(canvasPath)
@@ -145,46 +145,46 @@ func (a *App) pageBurn(c *ui.Context) {
 	mi := a.mediaInfo()
 	centerWrap(c, 860, 12, func() {
 		ui.Row(c).Children(func() {
-			if ov.Button(c, "← 返回导出", ov.ButtonGhost).Clicked() {
+			if ov.Button(c, "← Back to export", ov.ButtonGhost).Clicked() {
 				a.page = 3
 			}
 		})
-		sectionCard(c, "驱动器", func() {
-			ov.Text(c, fmt.Sprintf("设备 %s", a.set.Device)).FontSize(13).TextColor(colText)
+		sectionCard(c, "Drive", func() {
+			ov.Text(c, fmt.Sprintf("Device %s", a.set.Device)).FontSize(13).TextColor(colText)
 			status := mi.Status
 			if mi.Loaded && mi.Media != "" {
 				status += " · " + mi.Media
 			}
-			ov.Text(c, "盘面状态: "+status).FontSize(13).TextColor(colText)
+			ov.Text(c, "Disc status: "+status).FontSize(13).TextColor(colText)
 			if mi.Blank {
-				ov.Text(c, "空白盘已就绪").FontSize(12).TextColor(colOK)
+				ov.Text(c, "Blank disc ready").FontSize(12).TextColor(colOK)
 			}
-			if ov.Button(c, "刷新状态", ov.ButtonSecondary).Clicked() {
+			if ov.Button(c, "Refresh status", ov.ButtonSecondary).Clicked() {
 				go a.refreshMedia()
 			}
 		})
-		sectionCard(c, "刻录", func() {
-			fieldText(c, "ISO 文件", &a.proj.ISOPath)
+		sectionCard(c, "Burning", func() {
+			fieldText(c, "ISO file", &a.proj.ISOPath)
 			if st, err := os.Stat(a.proj.ISOPath); err == nil {
-				ov.Text(c, fmt.Sprintf("大小 %.0f MiB", float64(st.Size())/1048576)).
+				ov.Text(c, fmt.Sprintf("Size %.0f MiB", float64(st.Size())/1048576)).
 					FontSize(12).TextColor(colMuted)
 			} else {
-				ov.Text(c, "ISO 不存在，先在导出页生成").FontSize(12).TextColor(colDanger)
+				ov.Text(c, "ISO does not exist, generate it on the export page first").FontSize(12).TextColor(colDanger)
 			}
 			ui.Row(c).Gap(8).Children(func() {
-				ov.Text(c, "速度").Width(52).FontSize(13).TextColor(colMuted)
-				ovSelect(c, &a.speedSel, "刻录速度", []string{"4", "8", "12", "16"}, 120)
-				ov.Text(c, "×（定版为 8×）").FontSize(12).TextColor(colMuted)
+				ov.Text(c, "Speed").Width(52).FontSize(13).TextColor(colMuted)
+				ovSelect(c, &a.speedSel, "Burn speed", []string{"4", "8", "12", "16"}, 120)
+				ov.Text(c, "× (definitive is 8×)").FontSize(12).TextColor(colMuted)
 			})
 			ui.Row(c).Gap(8).Children(func() {
-				b := ov.Button(c, "开始刻录", ov.ButtonSecondary)
+				b := ov.Button(c, "Start burning", ov.ButtonSecondary)
 				if job != "" || !mi.Blank {
 					b.Disabled(true)
 				}
 				if b.Clicked() {
 					go a.confirmAndBurn()
 				}
-				if ov.Button(c, "弹盘", ov.ButtonSecondary).Clicked() {
+				if ov.Button(c, "Eject", ov.ButtonSecondary).Clicked() {
 					go func() {
 						_ = runEject(a.set.Device)
 						a.refreshMedia()
@@ -204,9 +204,9 @@ func runEject(device string) error {
 func (a *App) confirmAndBurn() {
 	res, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Type:    mygo.MessageWarning,
-		Message: "把 ISO 刻录到当前盘片？",
+		Message: "Burn ISO to the current disc?",
 		Detail:  a.proj.ISOPath,
-		Buttons: []string{"取消", "刻录"},
+		Buttons: []string{"Cancel", "Burn"},
 	})
 	if err != nil || res.Button != 1 {
 		return
