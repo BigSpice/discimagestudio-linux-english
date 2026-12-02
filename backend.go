@@ -152,9 +152,9 @@ func (a *App) runSolve(canvasPNG string) {
 		func(l string) { a.logf("%s", l) },
 		func(d, t int) { a.setProgress(d, t) })
 	if err != nil {
-		a.logf("solve 失败: %v", err)
+		a.logf("solve Failure: %v", err)
 	} else {
-		a.logf("solve 完成: %s", a.proj.ISOPath)
+		a.logf("solve Done: %s", a.proj.ISOPath)
 	}
 	a.endJob(err)
 }
@@ -166,10 +166,10 @@ func (a *App) runSimulate() {
 	err := runStreaming(context.Background(), a.set.CLIPath, args,
 		func(l string) { a.logf("%s", l) }, nil)
 	if err != nil {
-		a.logf("simulate 失败: %v", err)
+		a.logf("simulate Failure: %v", err)
 	} else {
 		a.loadSimBitmap()
-		a.logf("simulate 完成: %s", a.proj.SimPath)
+		a.logf("simulate Done: %s", a.proj.SimPath)
 	}
 	a.endJob(err)
 }
@@ -181,7 +181,7 @@ func (a *App) runSelftest() {
 		a.logf("%s", l)
 	}
 	if err != nil {
-		a.logf("selftest 失败: %v", err)
+		a.logf("selftest Failure: %v", err)
 	}
 	a.endJob(err)
 }
@@ -190,9 +190,10 @@ func (a *App) runSelftest() {
 func probeMedia(device string) MediaInfo {
 	out, err := exec.Command("dvd+rw-mediainfo", device).CombinedOutput()
 	if err != nil {
-		return MediaInfo{Status: "无盘或驱动器不可用"}
+
+		return MediaInfo{Status: "No disk or drive available "}
 	}
-	mi := MediaInfo{Loaded: true, Status: "未知"}
+	mi := MediaInfo{Loaded: true, Status: "Unknown"}
 	for _, l := range strings.Split(string(out), "\n") {
 		k, v, ok := strings.Cut(l, ":")
 		if !ok {
@@ -231,9 +232,9 @@ func (a *App) runBurn() {
 		func(l string) { a.logf("%s", l) },
 		func(d, t int) { a.setProgress(d, t) })
 	if err != nil {
-		a.logf("刻录失败: %v", err)
+		a.logf("Burning Failed: %v", err)
 	} else {
-		a.logf("刻录完成，正在弹盘")
+		a.logf("Burning complete, ejecting disc")
 		_ = exec.Command("eject", a.set.Device).Run()
 	}
 	a.endJob(err)
